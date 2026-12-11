@@ -24,6 +24,10 @@
 // the stake is the guardrail minimum of 0.01 SOL. New in this round: a
 // runaway guard — if the price has already run 50% above where the coin was
 // first seen, the move is over and the bot passes the coin for good.
+//
+// Revision (11 Dec, second pass): when free cash is short, a coin is left
+// undecided instead of being passed for good — cash frees up as positions
+// close, and the coin is still inside its decision window.
 
 import {
   LAMPORTS_PER_SOL,
@@ -205,7 +209,11 @@ function planEntries(state: BotState, batch: Batch): BuyInput[] {
     if (cap < MIN_BUY) continue;
     const amount = cap < STAKE ? cap : STAKE;
     if (cash < amount + txFee) {
-      c.done = true;
+      // Short on free cash right now: leave the coin undecided instead of
+      // passing it for good. Cash frees up as positions close, and the coin
+      // is still inside its 40-trade decision window, so a later batch can
+      // take it. (Before this revision the coin was marked done here, which
+      // threw away entries for a shortage that is usually temporary.)
       continue;
     }
     c.done = true;
